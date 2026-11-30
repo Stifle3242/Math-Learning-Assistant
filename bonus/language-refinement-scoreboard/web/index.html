@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="匿名比较多个 Language Refinement SKILL 输出，记录评分并分析稳定性。"
+    />
+    <title>Language Skill 评分台</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" data-nav="setup" aria-label="返回实验配置">
+          <span class="brand-mark">L</span>
+          <span>
+            <strong>Language Skill 评分台</strong>
+            <small>把语言偏好变成可比较的数据</small>
+          </span>
+        </a>
+        <nav class="main-nav" aria-label="主要导航">
+          <button class="nav-item is-active" data-view="setup">
+            <span>01</span>批量生成
+          </button>
+          <button class="nav-item" data-view="review">
+            <span>02</span>匿名评分
+          </button>
+          <button class="nav-item" data-view="results">
+            <span>03</span>结果分析
+          </button>
+        </nav>
+        <div class="header-actions">
+          <button class="icon-button" id="export-json" title="导出实验数据" aria-label="导出实验数据">
+            <span aria-hidden="true">↓</span>
+          </button>
+          <label class="icon-button" title="导入实验数据" aria-label="导入实验数据">
+            <span aria-hidden="true">↑</span>
+            <input id="import-json" type="file" accept="application/json" hidden />
+          </label>
+        </div>
+      </header>
+
+      <main>
+        <section id="view-setup" class="view is-visible"></section>
+        <section id="view-review" class="view"></section>
+        <section id="view-results" class="view"></section>
+      </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="./app.js"></script>
+  </body>
+</html>

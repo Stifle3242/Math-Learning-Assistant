@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ecf1ee">
+  <title>数学学习助手</title>
+  <link rel="icon" href="/assets/site-icon.ico">
+  <link rel="stylesheet" href="/assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script defer src="/assets/vendor/markdown-it/browser/markdown-it.umd.min.js"></script>
+  <script defer src="/assets/vendor/katex/katex.min.js"></script>
+  <script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+  <a href="#main" class="skip-link">跳到主要内容</a>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar" aria-label="工作台导航">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">∑</span>
+        <span>数学学习助手<small>学习工作台</small></span>
+        <button class="icon-button mobile-close" id="close-menu" aria-label="关闭导航" type="button" data-icon="close"></button>
+      </div>
+      <div class="course-switcher">
+        <label for="course-select" class="eyebrow">当前课程</label>
+        <div class="control-row">
+          <select id="course-select" aria-label="当前课程" disabled><option>正在读取课程</option></select>
+          <button class="icon-button outlined" id="new-course" aria-label="新建课程" title="新建课程" type="button" data-icon="plus"></button>
+        </div>
+      </div>
+      <nav class="navigation" aria-label="主要页面">
+        <a href="#study" data-page="study"><span data-icon="study"></span>学习空间</a>
+        <a href="#library" data-page="library"><span data-icon="books"></span>教材库</a>
+        <a href="#settings" data-page="settings"><span data-icon="settings"></span>课程设置</a>
+      </nav>
+      <div class="session-area">
+        <div class="sidebar-heading">
+          <h2>学习会话</h2>
+          <button class="icon-button" id="new-session" title="新建会话" aria-label="新建会话" type="button" data-icon="compose"></button>
+        </div>
+        <ul class="sessions" id="sessions"></ul>
+      </div>
+      <div class="connection">
+        <button class="connection-button" id="connect" type="button">
+          <span class="connection-icon" data-icon="link"></span>
+          <span><strong>ChatECNU</strong><small id="connection-label">正在读取设置</small></span>
+          <span class="connection-settings" data-icon="settings"></span>
+        </button>
+      </div>
+    </aside>
+    <button id="nav-scrim" type="button" aria-label="关闭导航" hidden></button>
+    <div class="body">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" id="open-menu" aria-controls="sidebar" aria-expanded="false" aria-label="打开导航" type="button" data-icon="menu"></button>
+        <div class="breadcrumb"><span id="page-label">学习空间</span><span class="breadcrumb-separator" aria-hidden="true">/</span><span id="active-course">我的课程</span></div>
+        <button type="button" class="button small ghost" id="top-model" title="模型连接"><span data-icon="link"></span><span id="top-model-label">设置令牌</span></button>
+      </header>
+      <main id="main" tabindex="-1" aria-busy="true">
+        <div class="initial-state"><span class="spinner" aria-hidden="true"></span>正在打开学习空间…</div>
+      </main>
+    </div>
+  </div>
+
+  <div id="notice" class="toast" role="status" hidden></div>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <form id="dialog-form">
+      <header class="dialog-head">
+        <h2 id="dialog-title"></h2>
+        <button class="icon-button" id="close-dialog" aria-label="关闭" type="button" data-icon="close"></button>
+      </header>
+      <div id="dialog-body"></div>
+      <p class="form-error" id="dialog-error" role="alert" hidden></p>
+      <footer class="dialog-actions">
+        <button class="button secondary" id="cancel-dialog" type="button">取消</button>
+        <button class="button primary" id="submit-dialog" type="submit">保存</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <template id="study-template">
+    <div class="page study-page">
+      <div class="page-heading">
+        <div><h1>学习空间</h1><p id="study-subtitle"></p></div>
+        <button class="button secondary" id="progress-button" type="button"><span data-icon="pin"></span>学习进度</button>
+      </div>
+      <div class="study-grid">
+        <div class="study-main">
+          <section class="welcome" id="welcome" aria-labelledby="welcome-title">
+            <div>
+              <h2 id="welcome-title">今天想学什么？</h2>
+              <p>输入问题、粘贴数学文字<br class="welcome-break">或上传一页教材。</p>
+            </div>
+            <canvas id="welcome-plot" aria-hidden="true"></canvas>
+          </section>
+          <div class="skill-grid" id="skill-grid" aria-label="选择学习方式"></div>
+          <section class="conversation" id="conversation" aria-label="对话记录" hidden>
+            <button class="button secondary small" type="button" id="more-messages" hidden>加载更早的消息</button>
+            <div class="messages" id="messages"></div>
+          </section>
+          <div id="pending-turn" class="pending-turn" role="status" hidden><span class="spinner" aria-hidden="true"></span>ChatECNU 正在处理本轮请求…</div>
+          <form id="composer" class="composer" aria-label="发送学习请求">
+            <label class="sr-only" for="question">你的数学问题或原文</label>
+            <textarea id="question" rows="3" maxlength="20000" placeholder="输入数学问题，或粘贴要翻译和整理的内容…"></textarea>
+            <div id="attached-files" class="attached-files" aria-label="本轮附件" hidden></div>
+            <div id="composer-feedback" class="composer-feedback" role="status" hidden></div>
+            <div class="composer-toolbar">
+              <div class="composer-tools">
+                <input type="file" id="image-input" class="sr-only" multiple accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" tabindex="-1">
+                <button class="icon-button" id="add-images" title="添加页面图片" aria-label="添加页面图片" type="button" data-icon="attach"></button>
+                <select id="mode" aria-label="学习方式"></select>
+                <button class="icon-button" id="turn-options" title="本轮参考资料与回答设置" aria-label="本轮参考资料与回答设置" type="button" data-icon="tune"></button>
+              </div>
+              <button class="button primary send" id="send" type="submit">发送</button>
+            </div>
+            <div id="tutoring-row" class="tutoring-row" hidden>
+              <label for="tutoring-level">本轮帮助</label>
+              <select id="tutoring-level">
+                <option value="">按当前问题</option>
+                <option value="hint">只给一个提示</option>
+                <option value="feedback">检查我的思路</option>
+                <option value="solution">完整解答</option>
+              </select>
+            </div>
+          </form>
+          <div class="composer-meta"><span id="composer-note">可粘贴或附上多张页面图片。</span><span class="keyboard-note"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> 发送</span></div>
+        </div>
+        <aside class="study-side" aria-label="会话与资料">
+          <section class="panel context-panel">
+            <div class="panel-heading"><span class="panel-icon" data-icon="pin"></span><h2>当前会话</h2></div>
+            <dl id="session-summary"></dl>
+            <button class="button secondary stretch small" id="edit-progress" type="button">编辑学习进度</button>
+          </section>
+          <section class="panel context-panel">
+            <div class="panel-heading"><span class="panel-icon" data-icon="books"></span><h2>本课教材</h2></div>
+            <ul class="source-summary" id="source-summary"></ul>
+            <a href="#library" class="button secondary stretch small">查看教材库</a>
+          </section>
+          <button class="button subtle-danger small" id="clear-session" type="button"><span data-icon="trash"></span>清空当前会话</button>
+        </aside>
+      </div>
+    </div>
+  </template>
+
+  <template id="library-template">
+    <div class="page library-page">
+      <div class="page-heading">
+        <div><h1>教材库</h1><p>按课程管理教师材料、主教材和补充教材。</p></div>
+        <button class="button primary" id="upload-pdf" type="button"><span data-icon="plus"></span>上传 PDF</button>
+      </div>
+      <div class="library-controls">
+        <div class="filters" id="material-filters" aria-label="按资料类型筛选"></div>
+        <label class="material-search"><span data-icon="search"></span><span class="sr-only">搜索教材</span><input id="material-search" type="search" placeholder="搜索教材名称"></label>
+      </div>
+      <div class="material-list" id="material-list"></div>
+      <p class="library-note">支持有文字层的 PDF。扫描版可先做 OCR，或到学习空间上传页面图片。</p>
+    </div>
+  </template>
+
+  <template id="settings-template">
+    <div class="page settings-page">
+      <div class="page-heading"><div><h1>课程设置</h1><p>教师要求和大纲会随本课程的问题一起使用。</p></div></div>
+      <div class="settings-grid">
+        <form class="panel settings-form" id="course-form">
+          <h2>课程资料</h2>
+          <label>课程名称<input name="name" required maxlength="120" autocomplete="off"></label>
+          <label>教师明确要求<textarea name="teacher" rows="4" maxlength="12000" placeholder="记下课上约定的符号、术语或证明方法"></textarea></label>
+          <label>课程大纲<textarea name="syllabus" rows="5" maxlength="12000"></textarea></label>
+          <p class="form-error" id="course-error" role="alert" hidden></p>
+          <button class="button primary" type="submit">保存设置</button>
+        </form>
+        <div class="settings-side">
+          <section class="panel capability-panel"><h2>学习能力</h2><ul id="capabilities"></ul></section>
+          <section class="panel danger-panel"><h2>删除课程</h2><p>移除新版中这门课的教材、会话和学习进度。</p><button class="button danger-outline" id="delete-course" type="button">删除本课程</button></section>
+        </div>
+      </div>
+    </div>
+  </template>
+</body>
+</html>
